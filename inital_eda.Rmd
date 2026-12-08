@@ -10,6 +10,11 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ## R Markdown
 
+```{r}
+library(tidyverse)
+```
+
+
 This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
 
 When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
@@ -20,12 +25,123 @@ df_sets <- read_csv("./data/lego_sets_1975_2025.csv")
 df_themes <- read_csv("./data/lego_themes_1975_2025.csv")
 ```
 
-## Including Plots
+## Observations
 
 You can also embed plots, for example:
 
 ```{r pressure, echo=FALSE}
-plot(pressure)
+# summary(df_minifigures)
+
+summary(df_sets)
+
+# summary(df_themes)
+
 ```
 
 Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
+
+# EDA
+
+```{r}
+# how has themes changed over time?
+df_sets %>%
+  ggplot(aes(year, parent_theme)) +
+  geom_count()
+
+# df_sets %>%
+#   group_by(parent_theme) %>%
+#   mutate(
+#     median_year = median(year),
+#     set_count = n()
+#   ) %>%
+#   group_by(year)  %>%
+#   mutate(mean_minifigs = mean(num_minifigs)) %>%
+#   ggplot(aes(median_year, mean_minifigs, size = set_count, color = parent_theme)) +
+#   geom_point() +
+#   theme(legend.position = "none")
+  
+
+# how has average number of minifigures changed over time?
+df_sets %>%
+  group_by(year)  %>%
+  summarise(mean_minifigs = mean(num_minifigs)) %>%
+  ggplot(aes(year, mean_minifigs)) +
+  geom_col() +
+  labs(
+    title = "Average Minifigures per Set by Year"
+  )
+
+# Parts per minifigs over the years
+df_sets %>%
+  filter(num_minifigs > 0) %>%
+  group_by(year) %>%
+  summarise(part_per_minifig = mean((num_parts - num_minifigs) / num_minifigs, na.rm = TRUE)) %>%
+  ggplot(aes(year, part_per_minifig)) +
+  geom_col() +
+  labs(
+    title = "Parts Per Minifigures By Year"
+  )
+
+## perhaps look at each decade
+## and parts per minifigure
+df_sets %>%
+  filter(num_minifigs > 0) %>%
+  group_by(year) %>%
+  summarise(part_per_minifig = mean((num_parts - num_minifigs) / num_minifigs, na.rm = TRUE)) %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  group_by(decade) %>%
+  summarise(mean_part_per_minifig = mean(part_per_minifig)) %>%
+  ggplot(aes(decade, mean_part_per_minifig)) +
+  geom_col() +
+  labs(
+    title = "Average Parts Per Minifigures By Decade"
+  )
+```
+```{r}
+## Top 5 Themes by Decade (1975-2025)
+
+df_parent_theme_by_decade <- df_sets %>%
+  mutate(decade = floor(year / 10) * 10) %>%
+  group_by(decade) %>%
+  count(parent_theme) %>%
+  arrange(desc(n))
+
+top_parent_themes_1970 <- 
+  df_parent_theme_by_decade %>%
+  filter(decade == 1970) %>%
+  slice_head(n = 5)
+
+top_parent_themes_1980 <-
+  df_parent_theme_by_decade %>%
+  filter(decade == 1980) %>%
+  slice_head(n = 5)
+
+top_parent_themes_1990 <- 
+  df_parent_theme_by_decade %>%
+  filter(decade == 1990) %>%
+  slice_head(n = 5)
+
+top_parent_themes_2000 <- 
+  df_parent_theme_by_decade %>%
+  filter(decade == 2000) %>%
+  slice_head(n = 5)
+
+top_parent_themes_2010 <- 
+  df_parent_theme_by_decade %>%
+  filter(decade == 2010) %>%
+  slice_head(n = 5)
+
+top_parent_themes_2020 <- 
+  df_parent_theme_by_decade %>%
+  filter(decade == 2020) %>%
+  slice_head(n = 5)
+
+top_parent_themes_1970
+top_parent_themes_1980
+top_parent_themes_1990
+top_parent_themes_2000
+top_parent_themes_2010
+top_parent_themes_2020
+
+```
+
