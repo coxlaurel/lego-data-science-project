@@ -23,7 +23,22 @@ When you click the **Knit** button a document will be generated that includes bo
 df_minifigures <- read_csv("./data/lego_minifigures_1975_2025.csv")
 df_sets <- read_csv("./data/lego_sets_1975_2025.csv")
 df_themes <- read_csv("./data/lego_themes_1975_2025.csv")
+
+df_coding <- read_csv(
+  "./data/coding_girl_boy_ambiguous.csv",
+  col_names = c(
+    "old_parent_theme",
+    "parent_theme",
+    "marketed_gender"
+  )
+)
 ```
+
+```{r}
+df_sets_coded <- df_sets %>%
+  left_join(df_coding, by = "parent_theme")
+```
+
 
 ## Observations
 
@@ -32,8 +47,10 @@ You can also embed plots, for example:
 ```{r pressure, echo=FALSE}
 # summary(df_minifigures)
 
-summary(df_sets)
+summary(df_sets_coded)
 
+df_sets_coded %>%
+  filter(is.na(marketed_gender))
 # summary(df_themes)
 
 ```
