@@ -37,6 +37,9 @@ df_coding <- read_csv(
 ```{r}
 df_sets_coded <- df_sets %>%
   left_join(df_coding, by = "parent_theme")
+
+df_themes_coded <- df_themes %>%
+  left_join(df_coding, by = "parent_theme")
 ```
 
 
@@ -45,12 +48,8 @@ df_sets_coded <- df_sets %>%
 You can also embed plots, for example:
 
 ```{r pressure, echo=FALSE}
-# summary(df_minifigures)
-
 summary(df_sets_coded)
 
-df_sets_coded %>%
-  filter(is.na(marketed_gender))
 # summary(df_themes)
 
 ```
@@ -153,12 +152,12 @@ top_parent_themes_2020 <-
   filter(decade == 2020) %>%
   slice_head(n = 5)
 
-top_parent_themes_1970
-top_parent_themes_1980
-top_parent_themes_1990
-top_parent_themes_2000
-top_parent_themes_2010
-top_parent_themes_2020
+# top_parent_themes_1970
+# top_parent_themes_1980
+# top_parent_themes_1990
+# top_parent_themes_2000
+# top_parent_themes_2010
+# top_parent_themes_2020
 
 ```
 
