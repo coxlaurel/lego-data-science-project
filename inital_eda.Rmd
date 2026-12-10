@@ -189,7 +189,6 @@ df_sets %>%
     title = "Average Parts Per Minifigures By Decade"
   )
 ```
-
 ```{r}
 ## Top 5 Themes by Decade (1975-2025)
 
