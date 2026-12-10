@@ -1,0 +1,140 @@
+---
+title: "Lego Data Analysis"
+author: Arianne Fong and Laurel Cox
+date: 2026-12-10
+---
+
+## Lego Data Introduction
+
+## Importing Data and Libraries
+
+```{r}
+library(tidyverse)
+
+df_sets <- read_csv("./data/lego_sets_1975_2025.csv")
+
+df_marketed_gender <- read_csv(
+  "./data/coding_girl_boy_ambiguous.csv",
+  col_names = c(
+    "parent_theme",
+    "unique_parent_theme",
+    "marketed_gender"
+  )
+)
+```
+
+### Adding `marketed_gender` Column
+
+Our methodology and reasoning here.
+
+```{r}
+df_sets_gendered <-
+  df_marketed_gender %>%
+  select(unique_parent_theme, marketed_gender) %>%
+  right_join(df_sets, by = join_by(unique_parent_theme == parent_theme)) %>%
+  rename(parent_theme = unique_parent_theme)
+```
+
+## EDA and Basic Checks
+
+```{r}
+summary(df_sets_gendered)
+```
+
+**Observations:**
+
+- Add here!!!
+
+#### Breakdown of Number of Gendered Sets
+
+```{r}
+df_sets_gendered %>%
+  count(marketed_gender) %>%
+  ggplot(aes(marketed_gender, n, fill = marketed_gender)) +
+  geom_col() +
+  geom_text(aes(x = marketed_gender, y = n,label=n),hjust=1) +
+  labs(
+    title = "Number of Boy vs. Girl Sets"
+  ) +
+  theme_minimal()
+```
+
+**Observations:**
+
+- Add here!!
+
+## Analysis
+
+This section contains our analysis for our main hypothesis, alternate hypotheses, and the null hypotheses.
+
+```{r}
+df_sets_gendered %>%
+  group_by(year) %>%
+  count(marketed_gender) %>%
+  ggplot(aes(year, n, color = marketed_gender)) +
+  geom_line() +
+  labs(
+    title = "Number of Sets Released Over Years For Marketed Genders"
+  ) +
+  theme_minimal()
+```
+
+*"Number of Sets Released Over Years For Marketed Genders"*
+
+**Observations:**
+
+- Add here
+
+```{r}
+df_sets_gendered %>%
+  ggplot(aes(marketed_gender, num_minifigs, color = marketed_gender)) +
+  geom_boxplot() +
+  scale_y_log10() +
+  labs(
+    title = "Average Number of Minifigures Per Set (Log Scale) For Marketed Genders"
+  ) +
+  theme_minimal()
+
+df_sets_gendered %>%
+  filter(has_minifigs == FALSE) %>%
+  group_by(marketed_gender) %>%
+  count()
+```
+*"Average Number of Minifigures Per Set For Marketed Genders (Log Scale)"*
+
+**Observations:**
+
+- Add here
+
+```{r}
+# PLACE HOLDER FOR UNIQUE COLORS PER SET FOR MARKETED GENDERS
+```
+
+*"ADD GRAPH TITLE"*
+
+**Observations:**
+
+- Add here
+
+```{r}
+df_sets_coded %>%
+  group_by(marketed_gender) %>%
+  ggplot(aes(marketed_gender, num_parts, color = marketed_gender)) +
+  geom_boxplot() +
+  scale_y_log10() +
+  labs(
+    title = "Number of Parts Per Set For Marketed Genders (Log Scale)"
+  ) +
+  theme_minimal()
+```
+*"Number of Parts Per Set For Marketed Genders (Log Scale)"*
+
+**Observations:**
+
+- Add here
+
+## Conclusions and Remaining Questions
+
+#### Conclusions
+
+#### Remaining Questions
