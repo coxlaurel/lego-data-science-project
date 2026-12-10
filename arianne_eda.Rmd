@@ -1,0 +1,237 @@
+---
+title: "Arianne EDA"
+output: html_document
+date: "2026-11-30"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(modelr)
+library(broom)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r cars}
+df_minifigures <- read_csv("./data/lego_minifigures_1975_2025.csv")
+df_sets <- read_csv("./data/lego_sets_1975_2025.csv")
+df_themes <- read_csv("./data/lego_themes_1975_2025.csv")
+```
+
+Initial EDA
+
+```{r}
+glimpse(df_minifigures)
+glimpse(df_sets)
+glimpse(df_themes)
+
+df_themes %>% 
+  group_by(parent_theme) %>%
+  summarize(sets_in_parent_theme = sum(total_sets)) %>%
+  arrange(sets_in_parent_theme)
+
+
+```
+
+```{r}
+# do sets with more parts have more minifigures?
+
+df_sets %>%
+  ggplot(aes(num_parts, num_minifigs)) +
+  geom_jitter(height = 0.05, width = 0.05)
+  # scale_y_log10() +
+  # scale_x_log10()
+# not really
+
+```
+
+looking into lego bionicles and hero factory over time
+
+```{r}
+df_theme_by_year <-
+  df_sets %>%
+  # filter(parent_theme == "Hero Factory" | parent_theme == "Bionicle") %>%
+  group_by(year) %>%
+  count(parent_theme)
+  # mutate("num_sets_per_year" = count(theme_name))
+  # ggplot(aes(year, count(parent_theme))) +
+  # geom_smooth()
+
+df_theme_by_year %>%
+  filter(parent_theme == "Friends" | parent_theme == "Beville" | parent_theme == "Star Wars" | parent_theme == "Technic") %>%
+  ggplot(aes(year, n, colour = parent_theme)) + 
+  geom_point() +
+  geom_smooth(span = 0.3)
+```
+
+Number of parts in sets over time
+
+![](http://127.0.0.1:45291/chunk_output/s/97C6C813/cj902gzbu0hih/000014.png)
+
+```{r}
+# how do number of pieces per set change over time?
+df_sets %>%
+  mutate(year_cut = cut_width(year, 5)) %>%
+  ggplot(aes(year_cut, num_parts)) +
+  geom_boxplot() # +  scale_y_log10()
+
+df_sets %>%
+  mutate(year_cut = cut_width(year, 5)) %>%
+  ggplot(aes(year_cut, num_parts)) +
+  geom_boxplot() +
+  scale_y_log10()
+# it increases from like 60, to 200
+
+df_sets %>%
+  ggplot(aes(num_parts)) +
+  geom_histogram()
+# overall, the number of parts is a log-normal distribution. this makes sense because they want a lot of accessible sets for beginners, but then they have a few bigger sets with more parts. a set with many parts is worth the same as many sets with few parts, so you need fewer of them.
+```
+
+## "Girl" Themes
+
+```{r}
+# add another column to og df adding coding of who its marketed toward
+df_girl_sets <-
+  df_sets %>%
+  filter(
+    parent_theme %in% c("LEGO Art", "Friends", "Wicked", "Botanical", "Wednesday", "Animal Crossing", "Gabby's Dollhouse", "DOTS", "Unikitty!", "The Powerpuff Girls", "DC Super Hero Girls", "Belville", "Clikits", "Scala", "Homemaker")
+  )
+
+df_girl_themes <-
+  df_girl_sets %>%
+  group_by(parent_theme) %>%
+  group_by(year) %>%
+  mutate(sets_per_year = n())
+
+df_girl_themes %>%
+  group_by(parent_theme) %>%
+  ggplot(aes(year, sets_per_year, colour = parent_theme)) +
+  geom_point()
+```
+
+# girl/boy/ambiguous marketing
+
+```{r}
+df_marketed_gender <- read_csv("./data/coding_girl_boy_ambiguous.csv")
+```
+
+```{r}
+df_sets_gendered <-
+  df_marketed_gender %>%
+  select(unique_parent_theme, marketed_gender) %>%
+  right_join(df_sets, by = join_by(unique_parent_theme == parent_theme)) %>%
+  rename(parent_theme = unique_parent_theme)
+
+df_sets_gendered
+```
+
+num unique colours per set boy vs girl
+
+```{r}
+df_sets_gendered %>%
+  ggplot(aes(marketed_gender, num_unique_colors, colour = marketed_gender)) +
+  geom_boxplot()
+  #scale_y_log10()
+```
+
+rel btwn num parts and num minifigs across boy girl ambig
+
+x is number of parts, y is number of minifigs.
+
+```{r}
+df_sets_gendered %>%
+  group_by(marketed_gender) %>%
+  # mutate(
+  #   bin = cut_width(num_parts, width)
+  # )
+  ggplot(aes(num_parts, num_minifigs, colour = marketed_gender)) + 
+  geom_point(alpha = 0.1) +
+  geom_smooth() +
+  scale_x_log10() + 
+  scale_y_log10()
+```
+
+1.3% of sets have number of unique colours set to 0
+
+```{r}
+# remove sets where num_unique_colours = 0
+df_sets_gendered_filter <-
+  df_sets_gendered %>%
+  filter(num_unique_colors != 0)
+
+df_sets_gendered_filter
+
+# create confidence intervals for each marketed gender
+
+alpha = 0.01
+z_c = -qnorm(alpha / 2)
+
+df_sets_gendered_filter %>%
+  group_by(marketed_gender) %>%
+  mutate(
+    se_color = sd(num_unique_colors) / sqrt(n()),
+    lo = mean(num_unique_colors) - z_c * se,
+    hi = mean(num_unique_colors) + z_c * se
+  ) %>%
+  ggplot() +
+  geom_boxplot(
+    aes(marketed_gender, num_unique_colors)
+  ) +
+  geom_point(
+    aes(marketed_gender, hi, color = "hi")
+  ) +
+  geom_point(
+    aes(marketed_gender, lo, color = "lo")
+  )
+  
+
+```
+
+```{r}
+# which sets have the missing num_unique_colors?
+df_sets_gendered %>%
+  filter(num_unique_colors == 0) %>%
+  pull(year) %>%
+  unique()
+```
+
+observations:
+
+- many are books with 1 minifigure
+
+- from across many years
+
+vibe intervals (worst/best case)
+
+```{r}
+
+# upper/lower bound for each marketed_gender, upper is a col and lower is a col
+# upper: all wrong coded sets = highest num unique colors within the marketed_gender
+# lower: all wrong coded sets = lowest num unique colors within the marketed_gender (should be 1)
+
+# make a new df using cases
+df_sets_gendered %>%
+  
+  # if num_unique_colors == 0
+  #   if marketed_gender == girl, set upper and lower
+  #   if marketed_gender == boy, set upper and lower
+  #   if marketed_gender == ambiguous, set upper and lower
+  
+
+  
+
+```
+
+You can also embed plots, for example:
+
+```{r pressure, echo=FALSE}
+plot(pressure)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
