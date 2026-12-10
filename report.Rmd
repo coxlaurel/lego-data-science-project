@@ -6,6 +6,22 @@ date: 2026-12-10
 
 ## Lego Data Introduction
 
+**Our Data**
+
+The dataset used in this project is [“LEGO Sets, Themes & Minifigures (1975-2025)”](https://www.kaggle.com/datasets/abdurrahmanhakanacar/lego-sets-themes-and-minifigures-1975-2025/data) by Abdurrahman Hakan Acar which we found on Kaggle. It is based on Rebrickable’s catalog of LEGO sets from 1975 to 2025. This open-source catalog has been maintained over many years by a “volunteer admin team, with submissions from thousands of Rebrickable members.” Rebrickable is primarily used to track specific parts, so that given a set of LEGO sets and parts, it can tell you what other things you can build with the same parts. Thus, this dataset includes information about the number of parts, number of minifigures, and number of unique colors. From the catalog exports, this dataset filters out non-buildable merchandise to exclude things like backpacks, such that each set has at least one part.
+
+Offical collection procedure on the Kaggle page: <https://www.kaggle.com/datasets/abdurrahmanhakanacar/lego-sets-themes-and-minifigures-1975-2025>
+
+**Source Credibility, Uncertainty, and Ambiguity**
+
+This data is a census to our knowledge. LEGO has not released an official count of the number of sets they have released. While there are other fan-sourced LEGO datasets similar to Rebrickable with varying number of total sets, they also hold different criteria for what constitutes a set. So, we are treating our data as if it were a census and do not perform any confidence or prediction intervals.
+
+However, this dataset has the limitation that 254 older entries from around the 1970-80s do not have counts for the number of unique colors in each set, which is around 1.3% of sets. In this case, the number of unique colors is set to zero for these sets. Thus, we have extreme case lower and upper intervals for the number of unique colors.
+
+Other errors could come from the Rebrickable catalog not fully representing all LEGO sets from 1970-2025 due to contributions being made by community volunteers, rather than by LEGO itself.
+
+Additionally, we coded the marketed gender of the set according to the parent theme and our judgement. Thus, we used our judgement of and we might also just be bad at deciding what’s marketed toward boys/girls/ambiguous marketing
+
 ## Importing Data and Libraries
 
 ```{r}
@@ -100,6 +116,7 @@ df_sets_gendered %>%
   group_by(marketed_gender) %>%
   count()
 ```
+
 *"Average Number of Minifigures Per Set For Marketed Genders (Log Scale)"*
 
 **Observations:**
@@ -127,6 +144,7 @@ df_sets_coded %>%
   ) +
   theme_minimal()
 ```
+
 *"Number of Parts Per Set For Marketed Genders (Log Scale)"*
 
 **Observations:**
