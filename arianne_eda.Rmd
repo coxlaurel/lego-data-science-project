@@ -215,17 +215,65 @@ vibe intervals (worst/best case)
 # upper: all wrong coded sets = highest num unique colors within the marketed_gender
 # lower: all wrong coded sets = lowest num unique colors within the marketed_gender (should be 1)
 
+
+# if num_unique_colors == 0
+#   set lower bound
+#   set upper bound
+# else (aka when num_unique_colors != 0), set upper and lower to num_unique colors
+
+convert_lower <- function(colors) {
+  if_else(colors == 0, 1, colors)
+}
+convert_upper <- function(colors, upper) {
+  if_else(colors == 0, upper, colors)
+}
+
 # make a new df using cases
-df_sets_gendered %>%
-  
-  # if num_unique_colors == 0
-  #   if marketed_gender == girl, set upper and lower
-  #   if marketed_gender == boy, set upper and lower
-  #   if marketed_gender == ambiguous, set upper and lower
-  
+upper <- df_sets_gendered %>%
+  pull(num_unique_colors) %>%
+  max()
+
+df_sets_gendered_color_intervals <-
+  df_sets_gendered %>%
+  mutate(
+    lo_colors = convert_lower(num_unique_colors),
+    hi_colors = convert_upper(num_unique_colors, upper)
+  )
 
   
 
+
+```
+
+check new df
+
+```{r}
+df_sets_gendered_color_intervals %>%
+  pull(lo_colors) %>%
+  unique
+
+df_sets_gendered_color_intervals %>%
+  ggplot() +
+  geom_histogram(aes(lo_colors, color = "lo")) +
+  geom_histogram(aes(hi_colors, color = "hi"))
+```
+
+take mean and median using upper and lower
+
+```{r}
+df_sets_gendered_color_intervals %>%
+  group_by(marketed_gender) %>%
+  mutate(
+    mean_upper = mean(hi_colors),
+    mean_lower = mean(lo_colors),
+    mean_regular = mean(num_unique_colors)
+  ) %>%
+  ggplot(aes(marketed_gender, num_unique_colors)) +
+  geom_boxplot() +
+  geom_point(aes(marketed_gender, mean_regular, color = "colors")) +
+  geom_point(aes(marketed_gender, mean_upper, color = "mean_upper")) +
+  geom_point(aes(marketed_gender, mean_lower, color = "mean_lower"))
+  
 ```
 
 You can also embed plots, for example:
