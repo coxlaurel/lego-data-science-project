@@ -32,17 +32,19 @@ However, the documentation on Kaggle points out that this dataset has
 the limitation that 254 entries do not have counts for the number of
 unique colors in each set, which is around 1.3% of sets. In this case,
 the number of unique colors is set to zero for these sets. Thus, we have
-lower and upper intervals for the number of unique colors, based on the
+lower and upper bounds for the number of unique colors, based on the
 extreme cases.
 
 Other errors could come from the Rebrickable catalog not fully
 representing all LEGO sets from 1970-2025 due to contributions being
 made by community volunteers, rather than by LEGO itself.
 
-Additionally, we coded the marketed gender of the set according to the
-parent theme and our judgement. Thus, we used our judgement of and we
-might also just be bad at deciding what’s marketed toward
-boys/girls/ambiguous marketing.
+Additionally, we coded the marketed gender of the set using our judgment
+according to the parent theme. There is potential for error in how we
+coded the marketed gender, as it was based on our judgement.
+Additionally, we coded the parent theme, rather than the theme or set
+itself, due to time constraints. Thus, we lose granularity in how sets
+are coded.
 
 ## Question/Hypotheses
 
@@ -112,7 +114,12 @@ how these vary over time.
 
 ### Adding `marketed_gender` Column
 
-Our methodology and reasoning here.
+We went through the parent themes in df\_sets and coded their marketed
+gender as girl, boy, or ambiguous, based on online research and our
+firsthand experiences. We used our judgement and looked for signs that
+are considered stereotypically masculine or feminine, who were in
+advertisements for sets associated with the parent theme, and what types
+of minifigures were in sets in the parent theme.
 
     df_sets_gendered <-
       df_marketed_gender %>%
@@ -249,11 +256,13 @@ URL</td>
       geom_col() +
       geom_text(aes(x = marketed_gender, y = n, label=n), vjust = -0.3) +
       labs(
-        title = "Number of Boy vs. Girl Sets"
+        title = "Number of Sets by Marketed Gender"
       ) +
       theme_minimal()
 
 ![](report_files/figure-markdown_strict/unnamed-chunk-4-1.png)
+
+*“Number of Sets by Marketed Gender”*
 
 **Observations:**
 
@@ -264,8 +273,7 @@ URL</td>
 
 ## Analysis
 
-This section contains our analysis for our alternate hypotheses and the
-null hypotheses.
+### Number of Sets
 
     df_sets_gendered %>%
       group_by(year) %>%
@@ -285,13 +293,12 @@ null hypotheses.
 
 - LEGO set releases have an overall increasing trend. The release rate
   grew got steeper starting around 2010 compared to previous 30 years.
-- There were no sets marketed toward girls that were released from
-  ~1982-1993 (check with code later).
 - There’s a spike around 2002 for sets marketed toward boys and
   ambiguously, but not for sets marketed toward girls.
+- There seem like there are years where no sets marketed toward girls
+  were released, but this visualization does not show it clearly.
 
-Going into the dataset to see if there were years where no sets marketed
-towards girls were released:
+<!-- -->
 
     df_sets_gendered %>%
       group_by(year) %>%
@@ -313,47 +320,42 @@ towards girls were released:
     ## 10  1978 girl                5
     ## # ℹ 126 more rows
 
-Observations:
+**Observations:**
 
 - From a closer look into the dataset, there are no sets marketed toward
   girls in 1975-1976, 1981, 1983-1993, and 2009-2011.
 
-<!-- -->
+### Number of Minifigures
 
     df_sets_gendered %>%
       ggplot(aes(marketed_gender, num_minifigs, color = marketed_gender)) +
       geom_boxplot() +
       scale_y_log10(trans = "log1p") +
       labs(
-        title = "Average Number of Minifigures Per Set (Log Scale) For Marketed Genders"
+        title = "Number of Minifigures Per Set (Log Scale) For Marketed Genders"
       ) +
       theme_minimal()
 
 ![](report_files/figure-markdown_strict/unnamed-chunk-7-1.png)
 
-*“Average Number of Minifigures Per Set For Marketed Genders (Log
-Scale)”*
+*“Number of Minifigures Per Set For Marketed Genders (Log Scale)”*
 
 **Observations:**
 
-- Add here
+- Ambiguous sets have the lowest average number of minifigures, the
+  median is 0! But it also has the set with the most number of
+  minifigures.
 
-looking into num\_minifig per set, ambig has lots of zeros
+- Sets marketed toward girls have the same median number of minifigures
+  as sets marketed toward boys, but with a narrower distribution.
 
-    df_sets_gendered %>%
-      filter(has_minifigs == FALSE) %>%
-      group_by(marketed_gender) %>%
-      count()
+### Number of Unique Colors
 
-    ## # A tibble: 3 × 2
-    ## # Groups:   marketed_gender [3]
-    ##   marketed_gender     n
-    ##   <chr>           <int>
-    ## 1 ambiguous        6785
-    ## 2 boy              2296
-    ## 3 girl              521
-
-    # PLACE HOLDER FOR UNIQUE COLORS PER SET FOR MARKETED GENDERS
+As mentioned above, 1.3% of sets have num\_unique\_colors incorrectly
+set to 0, as it’s impossible to have no unique colors when there is at
+least 1 part. We quantified this uncertainty by creating high and low
+extreme cases, where we assign num\_unique\_colors for these sets to the
+maximum and minimum num\_unique\_colors.
 
     convert_lower <- function(colors) {
       if_else(colors == 0, 1, colors)
@@ -362,7 +364,7 @@ looking into num\_minifig per set, ambig has lots of zeros
       if_else(colors == 0, upper, colors)
     }
 
-    # make a new df using cases
+    # functions for making upper and lower bounds
     upper <- df_sets_gendered %>%
       pull(num_unique_colors) %>%
       max()
@@ -374,6 +376,7 @@ looking into num\_minifig per set, ambig has lots of zeros
         hi_colors = convert_upper(num_unique_colors, upper)
       )
 
+    # apply functions to make new dataframe
     df_sets_gendered_color_intervals_longer <-
       df_sets_gendered_color_intervals %>%
       pivot_longer(
@@ -385,28 +388,33 @@ looking into num\_minifig per set, ambig has lots of zeros
         interval = fct_relevel(interval, "lo_colors", "num_unique_colors", "hi_colors")
       )
 
+    # visualize dataframe
     df_sets_gendered_color_intervals_longer %>%
       ggplot() +
       geom_boxplot(aes(interval, unique_colors, color = marketed_gender)) +
       facet_grid(marketed_gender~.) +
       theme_minimal() +
-      scale_y_log10() +
-      coord_flip()
+      scale_y_log10(trans = "log1p") +
+      coord_flip() +
+      labs(
+        title = "Number of Unique Colors Per Set (Log Scale) \nFor Marketed Genders with Bounds"
+      )
 
-    ## Warning in scale_y_log10(): log-10 transformation introduced infinite values.
+![](report_files/figure-markdown_strict/unnamed-chunk-8-1.png)
 
-    ## Warning: Removed 254 rows containing non-finite outside the scale range
-    ## (`stat_boxplot()`).
-
-![](report_files/figure-markdown_strict/unnamed-chunk-9-1.png)
-
-*“ADD GRAPH TITLE”*
+*“Number of Unique Colors Per Set (Log Scale) For Marketed Genders with
+Bounds”*
 
 **Observations:**
 
-- Add here
+- Even while considering the extreme cases, sets marketed toward girls
+  have more unique colors on average compared to those marketed toward
+  boys and those marketed ambiguously.
+- There seems to be more variation in the number of unique colors for
+  sets marketed ambiguously, compared to those marketed toward girls and
+  boys.
 
-<!-- -->
+### Number of Parts
 
     df_sets_gendered %>%
       group_by(marketed_gender) %>%
@@ -418,23 +426,112 @@ looking into num\_minifig per set, ambig has lots of zeros
       ) +
       theme_minimal()
 
-![](report_files/figure-markdown_strict/unnamed-chunk-10-1.png)
+![](report_files/figure-markdown_strict/unnamed-chunk-9-1.png)
 
 *“Number of Parts Per Set For Marketed Genders (Log Scale)”*
 
 **Observations:**
 
-- The ambiguous group has the lowest average number of parts. Perhaps
-  this is because some of those sets are more baby
+- The ambiguous group has the lowest average number of parts. This
+  visualization does not tell us conclusively why this is the case, but
+  it may be due to promotional sets, which are meant to be accessible to
+  a wide audience. It would make sense for sets designed to be
+  accessible to have no clear gender marketing, and to also have few
+  parts so people of all skill levels can build them.
+- Sets marketed toward boys and girls have a similar median number of
+  parts, however, the distribution within the 1st and 3rd quartiles are
+  closer to the median for the girl group.
 
 <!-- -->
 
-- Boy and girl groups have similar median number of parts, however, the
-  girl group has tighter quartiles, indicating that the distribution
-  within the 1st and 4th quartiles are closer to the median.
-
 ## Conclusions and Remaining Questions
 
-#### Conclusions
+We investigated the overarching hypothesis “Despite increased effort in
+marketing to girls, LEGO still focuses on creating sets for boys.”
 
-#### Remaining Questions
+- Alternative hypothesis (HA1): LEGO releases more boy sets than girl
+  sets over time.
+
+  - Null hypothesis (H01): LEGO releases the same number of boy sets as
+    girl sets over time.
+
+- Alternative hypothesis (HA2): LEGO makes boy sets more complex than
+  girl sets.
+
+  - Null hypothesis (H02): LEGO makes boy sets as complex as girl sets.
+
+### Conclusions
+
+From our data analysis, we reject the null hypothesis H01 and fail to
+reject the null hypothesis H02. Despite girl-marketed sets having more
+unique colors, LEGO releases more sets with a wider range of options for
+those marketed toward boys than girls; thus, LEGO seems more focused on
+sets for boys than girls.From our data analysis, we reject the null
+hypothesis H01 and fail to reject the null hypothesis H02. Despite
+girl-marketed sets having more unique colors, LEGO releases more sets
+with a wider range of options for those marketed toward boys than girls;
+thus, LEGO seems more focused on sets for boys than girls.
+
+#### Reject H01
+
+From the visualization “Number of Sets Released Over Years For Marketed
+Genders,” we reject the null hypothesis H01 “LEGO releases the same
+number of boy sets as girl sets over time.” The graph shows that across
+all the years, the number of boy sets released was consistently more
+than the number of girl sets released. This difference was further
+highlighted in the years 1975, 1976, 1981, 1983-1993, and 2009-2011,
+when no sets marketed to girls were released.
+
+**Fail to Reject H02**
+
+We define complexity as a function of the number of parts per set,
+number of minifigures per set, and number of unique colors per set. From
+the visualization “Number of Parts Per Set For Marketed Genders (Log
+Scale),” while boy and girl groups hover around a similar median number
+of parts, the girl group has narrower quartiles. This indicates that the
+distribution between the 1st and 3rd quartiles is closer to the median
+and that LEGO sets marketed towards boys have a wider range of options
+when it comes to set size than girls. Additionally, from the
+visualization “Average Number of Minifigures Per Set (Log Scale) For
+Marketed Genders,” sets marketed toward girls have the same median
+number of minifigures as sets marketed toward boys, but with a narrower
+distribution. Thus, there are less diverse options for the number of
+minifigures available in sets marketed toward girls compared to those
+marketed toward boys. Finally, from the visualization “Unique Colors Per
+Set (Log Scale) For Marketed Genders with Bounds,” even while
+considering the extreme cases, sets marketed toward girls have more
+unique colors on average.
+
+Overall, sets marketed toward girls are not clearly less complex.
+However, there is a narrower distribution for the number of parts and
+minifigures per set, which suggests that there are fewer options for
+sets marketed to girls with a number of parts or minifigures far from
+the median, and thus fewer diverse options. 
+
+The number of unique colors per set does not suggest that sets marketed
+toward girls are less complex. This may be due to stereotypically
+feminine color palettes having more variation, and thus more unique
+colors.
+
+Addressing our overarching hypothesis, LEGO consistently released more
+sets marketed toward boys than girls (HA1). However, LEGO does not
+create sets for girls with less complexity than those for boys (H02),
+rather, there is greater complexity with the number of unique colors in
+sets marketed to girls. Additionally, while the number of minifigures
+and parts per set are similar for girl- and boy-marketed sets, the
+distribution is marrower for girl-marketed sets. In conclusion, despite
+girl-marketed sets having more unique colors, LEGO releases more sets
+with a wider range of options for those marketed toward boys than girls;
+thus, LEGO seems more focused on sets for boys than girls.
+
+### Remaining Questions
+
+We’re curious how the results would change if we coded the marketed
+gender by theme or set, rather than parent theme. It is possible that
+there are many more sets marketed toward girls within parent families
+that are ambiguous or boy-marketed.
+
+Additionally, we would want to set more clear standards for what is
+considered marketed toward boys and girls. The coding was based on two
+people’s judgement, so we could also have other people code the same
+dataset to see if we have similar results.
