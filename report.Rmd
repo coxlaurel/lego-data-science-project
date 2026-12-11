@@ -28,13 +28,13 @@ Our guiding question was to look into how LEGO set marketed towards boys and gir
 
 - Overall hypothesis: Despite increased effort in marketing to girls, LEGO still focuses on creating sets for boys.
 
+  - Null hypothesis (H01): LEGO releases same number of boy sets as girl sets over time.
+
   - Alternative hypothesis (HA1): LEGO releases more boy sets than girl sets over time.
 
-    - Null hypothesis (H01): LEGO releases same number of boy sets as girl sets over time.
+  - Null hypothesis 2 (H02): LEGO makes boy sets as complex as girl sets.
 
   - Alternative hypothesis (HA2): LEGO makes more boy sets more complex than girl sets.
-
-    - Null hypothesis 2: LEGO makes boy sets as complex as girl sets.
 
 ## Importing Data and Libraries
 
@@ -86,7 +86,7 @@ summary(df_sets_gendered)
 The variables in this dataset that are are described in the table below.
 
 | **Column** | **Type** | **Description** |
-|:---|:---|:---|
+|:-----------------------|:-----------------------|:-----------------------|
 | `set_num` | String | Unique set identifier (e.g., `10333-1`) |
 | `name` | String | Official commercial set name |
 | `year` | Integer | Release year (1975–2025) |
@@ -114,7 +114,7 @@ df_sets_gendered %>%
 
 **Observations:**
 
-- In our dataset, out of all sets categorized by gender, ambiguous has the highest number of sets. Ambiguous sets almost double boy sets which is the second highest group. Girl sets have the least amount of total sets and are a sixth of the number of boy sets.
+- Out of all sets categorized by gender in our dataset, ambiguous has the highest number of sets. Ambiguous sets almost double boy sets which is the second highest group. Girl sets have the least amount of total sets and are a sixth of the number of boy sets.
 
 ## Analysis
 
@@ -125,7 +125,7 @@ df_sets_gendered %>%
   group_by(year) %>%
   count(marketed_gender) %>%
   ggplot(aes(year, n, color = marketed_gender)) +
-  geom_line() +
+  geom_line(linewidth = 1) +
   labs(
     title = "Number of Sets Released Over Years For Marketed Genders"
   ) +
@@ -140,20 +140,28 @@ df_sets_gendered %>%
 - There were no sets marketed toward girls that were released from \~1982-1993 (check with code later).
 - There’s a spike around 2002 for sets marketed toward boys and ambiguously, but not for sets marketed toward girls.
 
+Going into the dataset to see if there were years where no sets marketed towards girls were released:
+
+```{r}
+
+df_sets_gendered %>%
+  group_by(year) %>%
+  count(marketed_gender)
+```
+
+Observations:
+
+- From a closer look into the dataset, there are no sets marketed toward girls in 1975-1976, 1981, 1983-1993, and 2009-2011.
+
 ```{r}
 df_sets_gendered %>%
   ggplot(aes(marketed_gender, num_minifigs, color = marketed_gender)) +
   geom_boxplot() +
-  scale_y_log10() +
+  scale_y_log10(trans = "log1p") +
   labs(
     title = "Average Number of Minifigures Per Set (Log Scale) For Marketed Genders"
   ) +
   theme_minimal()
-
-df_sets_gendered %>%
-  filter(has_minifigs == FALSE) %>%
-  group_by(marketed_gender) %>%
-  count()
 ```
 
 *"Average Number of Minifigures Per Set For Marketed Genders (Log Scale)"*
@@ -162,8 +170,55 @@ df_sets_gendered %>%
 
 - Add here
 
+looking into num_minifig per set, ambig has lots of zeros
+
+```{r}
+df_sets_gendered %>%
+  filter(has_minifigs == FALSE) %>%
+  group_by(marketed_gender) %>%
+  count()
+```
+
 ```{r}
 # PLACE HOLDER FOR UNIQUE COLORS PER SET FOR MARKETED GENDERS
+
+convert_lower <- function(colors) {
+  if_else(colors == 0, 1, colors)
+}
+convert_upper <- function(colors, upper) {
+  if_else(colors == 0, upper, colors)
+}
+
+# make a new df using cases
+upper <- df_sets_gendered %>%
+  pull(num_unique_colors) %>%
+  max()
+
+df_sets_gendered_color_intervals <-
+  df_sets_gendered %>%
+  mutate(
+    lo_colors = convert_lower(num_unique_colors),
+    hi_colors = convert_upper(num_unique_colors, upper)
+  )
+
+df_sets_gendered_color_intervals_longer <-
+  df_sets_gendered_color_intervals %>%
+  pivot_longer(
+    names_to = "interval",
+    values_to = "unique_colors",
+    cols = c(num_unique_colors, hi_colors, lo_colors)
+  ) %>%
+  mutate(
+    interval = fct_relevel(interval, "lo_colors", "num_unique_colors", "hi_colors")
+  )
+
+df_sets_gendered_color_intervals_longer %>%
+  ggplot() +
+  geom_boxplot(aes(interval, unique_colors, color = marketed_gender)) +
+  facet_grid(marketed_gender~.) +
+  theme_minimal() +
+  scale_y_log10() +
+  coord_flip()
 ```
 
 *"ADD GRAPH TITLE"*

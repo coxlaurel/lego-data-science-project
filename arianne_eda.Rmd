@@ -159,6 +159,8 @@ df_sets_gendered %>%
 
 1.3% of sets have number of unique colours set to 0
 
+DONT USE THIS CHUNK (CI instead of vibe intervals)
+
 ```{r}
 # remove sets where num_unique_colours = 0
 df_sets_gendered_filter <-
@@ -199,6 +201,11 @@ df_sets_gendered %>%
   filter(num_unique_colors == 0) %>%
   pull(year) %>%
   unique()
+
+df_sets_gendered %>%
+  filter(num_unique_colors == 0) %>%
+  group_by(marketed_gender) %>%
+  count()
 ```
 
 observations:
@@ -274,6 +281,36 @@ df_sets_gendered_color_intervals %>%
   geom_point(aes(marketed_gender, mean_upper, color = "mean_upper")) +
   geom_point(aes(marketed_gender, mean_lower, color = "mean_lower"))
   
+```
+
+```{r}
+
+df_sets_gendered_color_intervals_longer <-
+  df_sets_gendered_color_intervals %>%
+  pivot_longer(
+    names_to = "interval",
+    values_to = "unique_colors",
+    cols = c(num_unique_colors, hi_colors, lo_colors)
+  ) %>%
+  mutate(
+    interval = fct_relevel(interval, "lo_colors", "num_unique_colors", "hi_colors")
+  )
+  
+  
+df_sets_gendered_color_intervals_longer %>%
+  ggplot() +
+  geom_boxplot(aes(marketed_gender, unique_colors, color = marketed_gender)) +
+  facet_wrap(~ interval) +
+  theme_minimal()
+
+
+df_sets_gendered_color_intervals_longer %>%
+  ggplot() +
+  geom_boxplot(aes(interval, unique_colors, color = marketed_gender)) +
+  facet_grid(marketed_gender~.) +
+  theme_minimal() +
+  scale_y_log10() +
+  coord_flip()
 ```
 
 You can also embed plots, for example:
