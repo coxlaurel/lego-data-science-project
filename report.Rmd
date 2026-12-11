@@ -22,6 +22,20 @@ Other errors could come from the Rebrickable catalog not fully representing all 
 
 Additionally, we coded the marketed gender of the set according to the parent theme and our judgement. Thus, we used our judgement of and we might also just be bad at deciding what’s marketed toward boys/girls/ambiguous marketing.
 
+## Question/Hypotheses
+
+Our guiding question was to look into how LEGO set marketed towards boys and girls differed considering the factors number parts per set, number mini-figures per set, number unique colors per set, number of sets, and how these vary over time.
+
+- Overall hypothesis: Despite increased effort in marketing to girls, LEGO still focuses on creating sets for boys.
+
+  - Alternative hypothesis (HA1): LEGO releases more boy sets than girl sets over time.
+
+    - Null hypothesis (H01): LEGO releases same number of boy sets as girl sets over time.
+
+  - Alternative hypothesis (HA2): LEGO makes more boy sets more complex than girl sets.
+
+    - Null hypothesis 2: LEGO makes boy sets as complex as girl sets.
+
 ## Importing Data and Libraries
 
 ```{r}
@@ -54,12 +68,35 @@ df_sets_gendered <-
 ## EDA and Basic Checks
 
 ```{r}
+nrow(df_sets_gendered)
+ncol(df_sets_gendered)
 summary(df_sets_gendered)
 ```
 
 **Observations:**
 
-- Add here!!!
+- This dataset has 11 columns and 18540 rows.
+  - Each row represents a unqiue LEGO set.
+- There is a mix of numeric, character, and boolean column types.
+  - The `has_minifigs` is the only boolean column.
+  - The `img_url` routes to a corresponding picture of the LEGO set.
+- The data is pretty complete in terms of rows having values in all columns.
+  - `num_unique_colors` is an exception and has a minimum of 0, which tells us that there is some missing data in at least one set.
+
+The variables in this dataset that are are described in the table below.
+
+| **Column** | **Type** | **Description** |
+|:---|:---|:---|
+| `set_num` | String | Unique set identifier (e.g., `10333-1`) |
+| `name` | String | Official commercial set name |
+| `year` | Integer | Release year (1975–2025) |
+| `theme_name` | String | Specific sub-theme name |
+| `parent_theme` | String | Resolved top-level root theme (e.g., *Star Wars, Icons, Technic*) |
+| `num_parts` | Integer | Total official piece count |
+| `num_minifigs` | Integer | Total count of minifigures included in the set |
+| `num_unique_colors` | Integer | Count of distinct part colors used (excluding spare parts) |
+| `has_minifigs` | Boolean | `True` if set includes at least 1 minifigure, else `False` |
+| `img_url` | String | Direct high-resolution box/set image URL |
 
 #### Breakdown of Number of Gendered Sets
 
@@ -68,7 +105,7 @@ df_sets_gendered %>%
   count(marketed_gender) %>%
   ggplot(aes(marketed_gender, n, fill = marketed_gender)) +
   geom_col() +
-  geom_text(aes(x = marketed_gender, y = n,label=n),hjust=1) +
+  geom_text(aes(x = marketed_gender, y = n, label=n), vjust = -0.3) +
   labs(
     title = "Number of Boy vs. Girl Sets"
   ) +
@@ -77,15 +114,11 @@ df_sets_gendered %>%
 
 **Observations:**
 
-- Add here!!
-
-## Hypotheses
-
-Our overall hypothesis is that despite increased effort in marketing to girls, LEGO still focuses on creating sets for boys.
+- In our dataset, out of all sets categorized by gender, ambiguous has the highest number of sets. Ambiguous sets almost double boy sets which is the second highest group. Girl sets have the least amount of total sets and are a sixth of the number of boy sets.
 
 ## Analysis
 
-This section contains our analysis for our main hypothesis, alternate hypotheses, and the null hypotheses.
+This section contains our analysis for our alternate hypotheses and the null hypotheses.
 
 ```{r}
 df_sets_gendered %>%
@@ -103,7 +136,9 @@ df_sets_gendered %>%
 
 **Observations:**
 
-- Add here
+- LEGO set releases have an overall increasing trend. The release rate grew got steeper starting around 2010 compared to previous 30 years.
+- There were no sets marketed toward girls that were released from \~1982-1993 (check with code later).
+- There’s a spike around 2002 for sets marketed toward boys and ambiguously, but not for sets marketed toward girls.
 
 ```{r}
 df_sets_gendered %>%
@@ -153,7 +188,11 @@ df_sets_gendered %>%
 
 **Observations:**
 
-- Add here
+- The ambiguous group has the lowest average number of parts. Perhaps this is because some of those sets are more baby
+
+<!-- -->
+
+- Boy and girl groups have similar median number of parts, however, the girl group has tighter quartiles, indicating that the distribution within the 1st and 4th quartiles are closer to the median.
 
 ## Conclusions and Remaining Questions
 
