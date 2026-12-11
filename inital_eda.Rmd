@@ -14,7 +14,6 @@ knitr::opts_chunk$set(echo = TRUE)
 library(tidyverse)
 ```
 
-
 This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
 
 When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
@@ -42,8 +41,7 @@ df_themes_coded <- df_themes %>%
   left_join(df_coding, by = "parent_theme")
 ```
 
-
-## Observations
+## Understanding the Data
 
 You can also embed plots, for example:
 
@@ -56,7 +54,85 @@ summary(df_sets_coded)
 
 Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
 
+```{r}
+df_sets_coded %>%
+  count(marketed_gender)
+
+df_sets_coded %>%
+  count(marketed_gender) %>%
+  ggplot(aes(marketed_gender, n, fill = marketed_gender)) +
+  geom_col() +
+  geom_text(aes(x = marketed_gender, y = n,label=n),hjust=1) +
+  labs(
+    title = "Number of Boy vs. Girl Sets"
+  )
+
+df_sets_coded %>%
+  filter(marketed_gender != "ambiguous") %>%
+  group_by(year) %>%
+  count(marketed_gender) %>%
+  ggplot(aes(year, n, fill = marketed_gender)) +
+  geom_col(position = position_dodge(preserve = "single")) +
+  labs(
+    title = "Number of Boy vs. Girl Sets Released Over Years"
+  )
+```
+
+
 # EDA
+
+## Boy/Girl Coding
+
+### Number of Parts Per Set Boy vs. Girl
+
+```{r}
+df_sets_coded %>%
+  # filter(marketed_gender != "ambiguous") %>%
+  group_by(marketed_gender) %>%
+  ggplot(aes(marketed_gender, num_parts, color = marketed_gender)) +
+  geom_boxplot() +
+  scale_y_log10() +
+  labs(
+    title = "Number of Parts Per Set Boy vs. Girl (Log Scale)"
+  )
+
+df_sets_coded %>%
+  # filter(marketed_gender != "ambiguous") %>%
+  group_by(marketed_gender) %>%
+  ggplot(aes(marketed_gender, num_parts, color = marketed_gender)) +
+  geom_jitter(alpha = 0.2) +
+  scale_y_log10() +
+  labs(
+    title = "Number of Parts Per Set Boy vs. Girl (Log Scale)"
+  )
+```
+
+### Average number of sets coded girl/boy across time
+
+```{r}
+df_sets_coded %>%
+  # filter(marketed_gender != "ambiguous") %>%
+  group_by(year, marketed_gender) %>%
+  summarise(mean_minifigs = mean(num_minifigs)) %>%
+  ggplot(aes(year, mean_minifigs, fill = marketed_gender)) +
+  geom_col(position = position_dodge(preserve = "single")) +
+  labs(
+    title = "Average Number of Minifigures Per Set by Year"
+  )
+
+df_sets_coded %>%
+  # filter(marketed_gender != "ambiguous") %>%
+  filter(has_minifigs == TRUE) %>%
+  ggplot(aes(marketed_gender, num_minifigs, color = marketed_gender)) +
+  geom_boxplot() +
+  scale_y_log10() +
+  labs(
+    title = "Average Number of Minifigures Per Set (Log Scale)"
+  )
+```
+
+
+### Attempt 1
 
 ```{r}
 # how has themes changed over time?
@@ -160,4 +236,3 @@ top_parent_themes_2020 <-
 # top_parent_themes_2020
 
 ```
-
